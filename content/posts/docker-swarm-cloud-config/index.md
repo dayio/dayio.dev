@@ -1,5 +1,5 @@
 +++
-date = '2026-10-07T14:55:06+02:00'
+date = '2026-10-26T14:55:06+02:00'
 title = 'Docker Swarm cloud config'
 description = 'Stories and provisioning Docker Swarm nodes with cloud-init on Ubuntu.'
 tags = ['docker', 'devops', 'swarm']
