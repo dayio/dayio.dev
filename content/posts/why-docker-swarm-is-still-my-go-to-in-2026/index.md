@@ -7,7 +7,7 @@ tags = ['docker', 'kubernetes', 'devops', 'swarm']
 
 I still remember the early days of containerization. Back then, I deployed a DC/OS cluster for production apps with Marathon, all running on top of Mesos. Kubernetes already existed, but it was incredibly complex for my needs and too hard to set up.
 
-I followed the trends and the evolution of K8s for a long time. I wrote manifests for all my apps, set up CD pipelines with ArgoCD and FluxCD (why not both ?), and tested managed K8s with autoscaling. But something just felt off. I’m a "simple" backend engineer who does a lot of sysadmin and DevOps work, and Kubernetes simply felt like overkill.
+I followed the trends and the evolution of K8s for a long time. I wrote manifests for all my apps, set up CD pipelines with ArgoCD and FluxCD (why not both?), and tested managed K8s with autoscaling. But something just felt off. I’m a backend engineer who does a lot of sysadmin and DevOps work, and Kubernetes simply felt like overkill.
 
 And that’s when Docker Swarm clicked for me.
 
@@ -15,7 +15,7 @@ And that’s when Docker Swarm clicked for me.
 
 I had often read that "Docker Swarm is dead." But the truth is, people are just treating it like PHP. Hardly anyone codes in PHP 5 anymore; it’s a proper, modern language now with much lower overhead than many other interpreted languages, yet the myth persists.
 
-The same goes for Swarm. Everyone thinks about the add-on named "Docker Swarm Mode" that is now deprecated. But, since Docker 1.12, Swarm is a built in feature and is maintained, updated and improved.
+The same goes for Swarm. Everyone thinks about the standalone tool named “Docker Swarm” that is now deprecated. But since Docker 1.12, Swarm Mode is a built-in feature and is maintained, updated and improved.
 
 Even on a single node, you get all the deployment and recovery features of Swarm, along with the ability to later deploy an unreachable private instance to handle workload. The service mesh will automatically route the traffic without needing to open a port, which is quite nice. I genuinely hope 2026 will be the year we see stronger adoption and a spotlight put back on Swarm.
 
