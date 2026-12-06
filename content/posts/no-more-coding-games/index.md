@@ -3,6 +3,7 @@ date = '2026-04-10T14:24:03+02:00'
 title = "No More Coding Games"
 description = "Why I am moving away from ticket factories, algorithmic hiring, and dogmatic processes to focus on what actually matters"
 tags = ["manifesto", "career", "pragmatism", "engineering"]
+draft = true
 +++
 
 I love solving complex problems. Genuinely. Whether it's architecting a backend capable of handling massive loads, debugging a failed cluster, or dumping a hardware EEPROM to read the firmware. Put me in front of a technical wall, and I'll find a way through, over, or under it.
