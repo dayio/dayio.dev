@@ -1489,5 +1489,7 @@ I rewrote the main in order to periodically sync the containers' tracked cgroups
 
 By knowing where a packet comes from and where it's headed to, we can create a dynamic container relationship graph showing how traffic flows between services. In another article we will create this dynamic visualizer and try to implement it on a Docker Swarm cluster !
 
+You can find the full code of this project on my GitHub : https://github.com/dayio/ebpf-docker-monitor
+
 
 
