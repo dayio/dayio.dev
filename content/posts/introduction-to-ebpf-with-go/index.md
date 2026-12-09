@@ -217,6 +217,6 @@ Go's `log.Printf()` writes to `stderr` under the hood, firing a `write()` *sysca
 
 You can find the full source code for this example [here, on GitHub](https://github.com/dayio/ebpf-intro).
 
-Now that we have a working Go + eBPF setup, in the next article we will build something actually useful.
+Now that we have a working Go + eBPF setup, in the [next article](https://dayio.dev/posts/ebpf-docker-monitor/) we will build something actually useful.
 
 Monitoring Docker containers network traffic and file access at the kernel level.
