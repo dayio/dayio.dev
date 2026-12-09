@@ -21,7 +21,7 @@ A Docker container is, in the big picture, a process running sandboxed on the ho
 
 ![image.png](./attachments/image.png)
 
-Linux isolates every container inside its own **cgroup v2** directory (for example `/sys/fs/cgroup/system.slice/docker-<container_id>.scope` on systemd distros). I'm on Fedora _BTW_... I have some leftovers from some hydrofoil CFD testing (using OpenFOAM, Python, and Go, I will make an article on it later). If we list the running containers and then look at the folder cited above, you will immediately understand.
+Linux isolates every container inside its own **cgroup v2** directory (for example `/sys/fs/cgroup/system.slice/docker-<container_id>.scope` on systemd distros like Fedora or Ubuntu). Note that this path is specific to **systemd**, on other init systems or Docker Desktop (Mac or Windows), the cgroup hierarchy might be different. I'm on Fedora _BTW_... I have some leftovers from some hydrofoil CFD testing (using OpenFOAM, Python, and Go, I will make an article on it later). If we list the running containers and then look at the folder cited above, you will immediately understand.
 
 ```shell
 ➜  ~ docker ps
@@ -71,6 +71,17 @@ So to sum up :
 So we will have eBPF programs for network metrics and logs, shared storage via **eBPF maps**, and a **Ring Buffer**.
 
 TLDR: A **Ring Buffer** is simply a fixed-size **eBPF map** that works like a circular queue (FIFO) to stream events to User Space. If Go doesn't read fast enough and the buffer gets full, new incoming events are dropped until space frees up, so it never blocks the kernel. Here is [the documentation](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_RINGBUF/) for it !
+
+## Prerequisites
+
+Before we dive into the code, you'll need a few tools installed on your machine : 
+- **Clang & LLVM** : to compile our C code into eBPF bytecode.
+- **bpftool** : to generate the `vmlinux.h` header and inspect maps.
+- **bpf2go** : the tool that generates Go bindings for our eBPF programs. You can install it with :
+  ```shell
+  go install github.com/cilium/ebpf/cmd/bpf2go@latest
+  ```
+You can omit them, but you'll get errors when compiling the app, just saying... 
 
 ## Getting the Containers' IDs
 
@@ -234,9 +245,13 @@ sudo ./bin/ebpf-docker-monitor
 2026/12/02 16:24:59 Container: 38808a4f315b....c478 (Test container), Cgroup ID: 15744
  ```
 
+A quick word on `sudo`, loading and attaching eBPF programs to the kernel is a privileged operation. You'll need `CAP_BPF`, `CAP_SYS_ADMIN` or simply `root` access to run the monitor.
+
 ## Getting the containers' names
 
-I mentioned earlier that I wouldn't use the official Docker Go SDK (the legacy `docker/docker` client, which has since been deprecated in favor of the `moby/moby` client module). Instead, we'll simply query `/var/run/docker.sock`. Since it exposes a standard REST API, it's straightforward: we call it, fetch all running containers, and map their names back to their identifiers. The official SDK is quite heavy, and we only need a single endpoint.
+I mentioned earlier that I wouldn't use the official Docker Go SDK (the legacy `docker/docker` client, which has since been deprecated in favor of the `moby/moby` client module). Instead, we'll simply query `/var/run/docker.sock`. Since it exposes a standard REST API, it's straightforward: we call it, fetch all running containers, and map their names back to their identifiers. The official SDK is quite heavy, and we only need a single endpoint. 
+
+**Security Warning** : keep in mind that having write access to the Docker Unix socket is equivalent to having **root** privileges on the host. Be careful with who can access this socket, so don't make an eBPF webservice with unrestricted public upload and remote code execution for instance.  
 
 First, let's create a new file `internal/docker/client.go`. To fetch the container list, we'll call `GET /containers/json` ([documentation](https://docs.docker.com/reference/api/engine/version/v1.57/operations/ContainerList/)). From the JSON response, we only care about two fields:
 - `Id`: the 64-character hexadecimal string identifying the container.
@@ -844,7 +859,7 @@ int handle_egress(struct __sk_buff *skb){
 }
 ```
 
-This way our handlers stay lean and readable. In order to increment our counter we first have to retrieve the pointer to the associated network structure and use an atomic increment helper like `__sync_fetch_and_add` (to prevent race conditions). Using the same `bpf_map_lookup_elem` we can now search into our newly initialized `container_network_stats` BPF map and depending on the type of packet increment the `rx_bytes` or `tx_bytes` counter.
+This way our handlers stay lean and readable. In order to increment our counter we first have to retrieve the pointer to the associated network structure and use an atomic increment helper like `__sync_fetch_and_add`. This is crucial because eBPF programs run on every CPU core. Without atomicity, two packets arriving at the same time on different cores could cause a **race condition** on the same counter. Using the same `bpf_map_lookup_elem` we can now search into our newly initialized `container_network_stats` BPF map and depending on the type of packet increment the `rx_bytes` or `tx_bytes` counter.
 
 ```c
 void increment_network_counter(struct __sk_buff *skb, bool is_ingress){
@@ -1347,12 +1362,12 @@ func (m *Monitor) ReadFileEvents(containers map[uint64]*docker.Container) error 
 		record, err := m.reader.Read()
 
 		if err != nil {
-			log.Printf("reading from ringbuf: %w", err)
+			log.Printf("reading from ringbuf: %v", err)
 			continue
 		}
 
 		if err := binary.Read(bytes.NewReader(record.RawSample), binary.LittleEndian, &fileEvents); err != nil {
-			log.Printf("parsing event: %w", err)
+			log.Printf("parsing event: %v", err)
 			continue
 		}
 
@@ -1409,7 +1424,7 @@ if err != nil {
 	if errors.Is(err, ringbuf.ErrClosed) {
 		return nil // Normal shutdown during monitor.Close()
 	}
-	log.Printf("reading from ringbuf: %w", err)
+	log.Printf("reading from ringbuf: %v", err)
 	continue
 }
 ```
